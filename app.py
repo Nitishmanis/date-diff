@@ -1,5 +1,6 @@
 import calendar
-from datetime import date, timedelta
+from datetime import datetime, timedelta
+from zoneinfo import ZoneInfo
 from dateutil.relativedelta import relativedelta
 import streamlit as st
 
@@ -11,7 +12,8 @@ st.markdown(
 
 st.subheader("Date difference calculator")
 
-today = date.today()
+ist = ZoneInfo("Asia/Kolkata")
+today = datetime.now(ist).date()
 ref_date = today - timedelta(days=1)
 
 years = list(range(today.year, 1999, -1))
@@ -69,26 +71,18 @@ with c_d:
         label_visibility="collapsed",
     )
 
-user_date = date(yr, mo, dy)
+user_date = datetime(yr, mo, dy, tzinfo=ist).date()
 older, newer = sorted((user_date, ref_date))
 diff = relativedelta(newer, older)
-
-years_out = diff.years
-months_out = diff.months
-days_out = diff.days
-
-# Keep displayed days at 13 or below by rolling overflow into months/years
-if days_out > 13:
-    days_out -= 14
-    months_out += 1
-    if months_out >= 12:
-        years_out += months_out // 12
-        months_out %= 12
 
 def unit(n: int, singular: str, plural: str) -> str:
     return f"{n} {singular if n == 1 else plural}"
 
-st.divider()
-st.markdown(
-    f"### {unit(days_out, 'day', 'days')} {unit(months_out, 'month', 'months')} {unit(years_out, 'year', 'years')}"
+formatted = (
+    f"{unit(diff.days, 'Day', 'Days')} &nbsp;&nbsp;&nbsp;&nbsp; "
+    f"{unit(diff.months, 'Month', 'Months')} &nbsp;&nbsp;&nbsp;&nbsp; "
+    f"{unit(diff.years, 'Year', 'Years')}"
 )
+
+st.divider()
+st.markdown(f"### {formatted}", unsafe_allow_html=True)
