@@ -1,7 +1,6 @@
 import calendar
-from datetime import datetime, timedelta
+from datetime import datetime
 from zoneinfo import ZoneInfo
-from dateutil.relativedelta import relativedelta
 import streamlit as st
 
 st.set_page_config(page_title="Date Difference Calculator", page_icon="📅", layout="centered")
@@ -14,7 +13,7 @@ st.subheader("Date difference calculator")
 
 ist = ZoneInfo("Asia/Kolkata")
 today = datetime.now(ist).date()
-ref_date = today - timedelta(days=1)
+ref_date = today # Matches 18.12.26 in your note; change to today - timedelta(days=1) for yesterday
 
 years = list(range(today.year, 1999, -1))
 months = list(range(1, 13))
@@ -24,11 +23,11 @@ month_names = {
 }
 
 if "yr" not in st.session_state:
-    st.session_state.yr = 2025
+    st.session_state.yr = 2024
 if "mo" not in st.session_state:
-    st.session_state.mo = 12
+    st.session_state.mo = 1
 if "dy" not in st.session_state:
-    st.session_state.dy = 3
+    st.session_state.dy = 24
 
 if st.session_state.yr == today.year and st.session_state.mo > today.month:
     st.session_state.mo = today.month
@@ -71,17 +70,31 @@ with c_d:
         label_visibility="collapsed",
     )
 
-user_date = datetime(yr, mo, dy, tzinfo=ist).date()
-older, newer = sorted((user_date, ref_date))
-diff = relativedelta(newer, older)
+# Column-wise subtraction with 30-day month borrow and 12-month year borrow
+y1, m1, d1 = ref_date.year, ref_date.month, ref_date.day
+y2, m2, d2 = yr, mo, dy
+
+if (y2, m2, d2) > (y1, m1, d1):
+    y1, m1, d1, y2, m2, d2 = y2, m2, d2, y1, m1, d1
+
+if d1 < d2:
+    d1 += 30
+    m1 -= 1
+if m1 < m2:
+    m1 += 12
+    y1 -= 1
+
+days_out = d1 - d2
+months_out = m1 - m2
+years_out = y1 - y2
 
 def unit(n: int, singular: str, plural: str) -> str:
     return f"{n} {singular if n == 1 else plural}"
 
 formatted = (
-    f"{unit(diff.days, 'Day', 'Days')} &nbsp;&nbsp;&nbsp;&nbsp; "
-    f"{unit(diff.months, 'Month', 'Months')} &nbsp;&nbsp;&nbsp;&nbsp; "
-    f"{unit(diff.years, 'Year', 'Years')}"
+    f"{unit(days_out, 'Day', 'Days')} &nbsp;&nbsp;&nbsp;&nbsp; "
+    f"{unit(months_out, 'Month', 'Months')} &nbsp;&nbsp;&nbsp;&nbsp; "
+    f"{unit(years_out, 'Year', 'Years')}"
 )
 
 st.divider()
